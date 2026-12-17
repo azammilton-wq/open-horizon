@@ -1,5 +1,7 @@
 package dev.horizon.mobile.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,6 +69,33 @@ fun HomeScreen() {
     }
     var sharing by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.share_report_failed)
+    val saved = stringResource(R.string.report_saved)
+    // Builds the zip off the main thread, then hands it to `deliver`; failures show in the snackbar.
+    val withReport: (suspend (java.io.File) -> Unit) -> Unit = { deliver ->
+        info?.let { current ->
+            sharing = true
+            scope.launch {
+                try {
+                    deliver(withContext(Dispatchers.IO) { Report.write(context, current) })
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(failed.format(e.message ?: e.javaClass.simpleName))
+                } finally {
+                    sharing = false
+                }
+            }
+        }
+    }
+    // For phones with no app that takes a zip: save it where the person picks, such as Downloads.
+    val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            withReport { zip ->
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out -> zip.inputStream().use { it.copyTo(out) } }
+                }
+                snackbar.showSnackbar(saved)
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -77,20 +107,12 @@ fun HomeScreen() {
         },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            ShareBar(enabled = info != null && !sharing, busy = sharing) {
-                val current = info ?: return@ShareBar
-                sharing = true
-                scope.launch {
-                    try {
-                        val zip = withContext(Dispatchers.IO) { Report.write(context, current) }
-                        context.startActivity(Report.shareIntent(context, zip))
-                    } catch (e: Exception) {
-                        snackbar.showSnackbar(failed.format(e.message ?: e.javaClass.simpleName))
-                    } finally {
-                        sharing = false
-                    }
-                }
-            }
+            ShareBar(
+                enabled = info != null && !sharing,
+                busy = sharing,
+                onShare = { withReport { zip -> context.startActivity(Report.shareIntent(context, zip)) } },
+                onSave = { saveTo.launch(Report.fileName()) },
+            )
         },
     ) { padding ->
         LazyColumn(
@@ -135,9 +157,9 @@ private fun PhaseCard() {
 private fun AppSection() {
     val signing = if (BuildConfig.VERSION_NAME.endsWith("-devsigned")) R.string.signing_dev else R.string.signing_release
     Section(R.string.section_app) {
-        Row(stringResource(R.string.label_version), BuildConfig.VERSION_NAME)
+        FactRow(stringResource(R.string.label_version), BuildConfig.VERSION_NAME)
         Divider()
-        Row(stringResource(R.string.label_signing), stringResource(signing))
+        FactRow(stringResource(R.string.label_signing), stringResource(signing))
     }
 }
 
@@ -168,7 +190,7 @@ private fun FactSection(title: Int, facts: List<Fact>) {
     Section(title) {
         facts.forEachIndexed { i, fact ->
             if (i > 0) Divider()
-            Row(stringResource(fact.label), fact.value)
+            FactRow(stringResource(fact.label), fact.value)
         }
     }
 }
@@ -192,7 +214,7 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Row(label: String, value: String) {
+private fun FactRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Text(
             label,
@@ -215,16 +237,21 @@ private fun Loading() {
 }
 
 @Composable
-private fun ShareBar(enabled: Boolean, busy: Boolean, onShare: () -> Unit) {
+private fun ShareBar(enabled: Boolean, busy: Boolean, onShare: () -> Unit, onSave: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 3.dp) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Button(onClick = onShare, enabled = enabled, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.share_report_busy))
-                } else {
-                    Text(stringResource(R.string.share_report))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onShare, enabled = enabled, modifier = Modifier.weight(1f).height(52.dp)) {
+                    if (busy) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.share_report_busy))
+                    } else {
+                        Text(stringResource(R.string.share_report))
+                    }
+                }
+                OutlinedButton(onClick = onSave, enabled = enabled, modifier = Modifier.height(52.dp)) {
+                    Text(stringResource(R.string.save_report))
                 }
             }
             Spacer(Modifier.height(8.dp))

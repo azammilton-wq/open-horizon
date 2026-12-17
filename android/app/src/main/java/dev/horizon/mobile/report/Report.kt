@@ -23,12 +23,15 @@ import java.util.zip.ZipOutputStream
  * this process's log. Nothing else on the device is read.
  */
 object Report {
+    /** `horizon-mobile-report-<time>.zip`, also the name suggested when saving. */
+    fun fileName(): String =
+        "horizon-mobile-report-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())}.zip"
+
     /** Writes the zip into the cache and returns it; call off the main thread. */
     fun write(context: Context, info: DeviceInfo): File {
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() } // one report at a time; older ones were already shared
-        val zip = File(dir, "horizon-mobile-report-$stamp.zip")
+        val zip = File(dir, fileName())
         ZipOutputStream(zip.outputStream().buffered()).use { out ->
             out.putNextEntry(ZipEntry("report.txt"))
             out.write(summary(info).toByteArray())

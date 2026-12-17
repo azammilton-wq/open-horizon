@@ -37,8 +37,10 @@
     <string name="value_screen">%1$d × %2$d, %3$d Hz</string>
 
     <string name="share_report">Share report</string>
+    <string name="save_report">Save</string>
+    <string name="report_saved">Report saved</string>
     <string name="share_report_busy">Preparing report…</string>
     <string name="share_report_title">Send Horizon Mobile report</string>
     <string name="share_report_failed">Could not make the report: %1$s</string>
-    <string name="share_hint">The report holds this app\'s log and the details above, nothing else. Send the zip to the Horizon Mobile team.</string>
+    <string name="share_hint">The report holds this app\'s log and the details above, nothing else. Share it, or save it and send the file to the Horizon Mobile team.</string>
 </resources>
