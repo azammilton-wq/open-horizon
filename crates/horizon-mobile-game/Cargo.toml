@@ -1,0 +1,23 @@
+[package]
+name = "horizon-mobile-game"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Horizon Mobile's game library: the official game behind Android's native activity (docs/android.md)"
+publish = false
+
+[lib]
+# cdylib is the libhorizon_mobile_game.so the game activity loads; rlib keeps host `cargo check` working.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+horizon-official = { path = "../horizon-official" }
+horizon-game = { path = "../horizon-game" }
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
+
+[lints]
+workspace = true

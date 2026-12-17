@@ -671,6 +671,37 @@ pub fn fullscreen_request(
     }
 }
 
+/// The Android app (its `NativeActivity`) the game's windows belong to, given once by the Android
+/// entry point before the game starts. winit binds every event loop to it there.
+#[cfg(target_os = "android")]
+pub use winit::platform::android::activity::AndroidApp;
+
+#[cfg(target_os = "android")]
+static ANDROID_APP: std::sync::OnceLock<AndroidApp> = std::sync::OnceLock::new();
+
+/// Give the event loops their Android app: call it before the game starts. A second call keeps the first.
+#[cfg(target_os = "android")]
+pub fn set_android_app(app: AndroidApp) {
+    let _ = ANDROID_APP.set(app);
+}
+
+/// A new event loop for the game's windows. On Android it is bound to the app given to
+/// `set_android_app`, which winit needs there; everywhere else it is `EventLoop::new()`.
+pub fn event_loop() -> Result<winit::event_loop::EventLoop<()>, winit::error::EventLoopError> {
+    #[cfg(target_os = "android")]
+    {
+        use winit::platform::android::EventLoopBuilderExtAndroid;
+        let app = ANDROID_APP.get().cloned().expect(
+            "the Android entry point gives the app (set_android_app) before the game starts",
+        );
+        winit::event_loop::EventLoop::builder()
+            .with_android_app(app)
+            .build()
+    }
+    #[cfg(not(target_os = "android"))]
+    winit::event_loop::EventLoop::new()
+}
+
 /// The PNG the windows show as their icon, given once at startup by the layer that brands the
 /// game (the engine has none of its own).
 static ICON_PNG: std::sync::OnceLock<&'static [u8]> = std::sync::OnceLock::new();

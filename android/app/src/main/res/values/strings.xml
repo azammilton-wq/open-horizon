@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Horizon Mobile</string>
+    <string name="game_name">Horizon</string>
     <string name="phase_title">Phase %1$s test build</string>
     <string name="phase_body">This build checks that the app installs, loads Horizon\'s Rust core and reads your device. The game arrives in Phase 2.</string>
+
+    <string name="start_game">Start game</string>
+    <string name="start_game_hint">Phase 2 test: opens the game\'s first screen. The game files come in Phase 3.</string>
+    <string name="start_game_missing">The game library is missing from this build.</string>
 
     <string name="section_app">App</string>
     <string name="section_core">Rust core</string>

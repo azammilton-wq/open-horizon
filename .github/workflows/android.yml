@@ -6,13 +6,15 @@ on:
     branches: [main]
     paths:
       - 'android/**'
-      - 'crates/horizon-mobile/**'
+      - 'crates/**'
+      - 'Cargo.toml'
       - '.github/workflows/android.yml'
       - 'Cargo.lock'
   pull_request:
     paths:
       - 'android/**'
-      - 'crates/horizon-mobile/**'
+      - 'crates/**'
+      - 'Cargo.toml'
       - '.github/workflows/android.yml'
       - 'Cargo.lock'
   workflow_dispatch:
@@ -35,17 +37,24 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Free disk space for the game build
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          # The game build is large: keep one cache per job, saved even when a later step fails.
+          shared-key: android
+          cache-on-failure: true
 
       - uses: taiki-e/install-action@v2
         with:

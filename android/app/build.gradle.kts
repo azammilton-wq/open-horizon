@@ -67,19 +67,20 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-// Builds libhorizon_mobile.so per ABI with cargo-ndk (needs ANDROID_NDK_HOME) into build/rustJniLibs/<abi>.
+// Cargo profile for the native libraries: `fast` (thin codegen, quick link) unless -Phorizon.rustProfile=release.
+val rustProfile = (project.findProperty("horizon.rustProfile") as String?) ?: "fast"
+
+// Builds libhorizon_mobile.so (the launcher's core) and libhorizon_mobile_game.so (the game) per ABI with cargo-ndk
+// (needs ANDROID_NDK_HOME) into build/rustJniLibs/<abi>. Cargo tracks what changed, so the task always runs.
 val cargoBuild by tasks.registering(Exec::class) {
-    description = "Builds the Rust core (crates/horizon-mobile) for arm64-v8a."
+    description = "Builds the Rust core (crates/horizon-mobile) and game (crates/horizon-mobile-game)."
     workingDir = repoRoot
-    inputs.dir(repoRoot.resolve("crates/horizon-mobile"))
-    inputs.file(repoRoot.resolve("Cargo.lock"))
-    inputs.property("commit", System.getenv("HORIZON_MOBILE_COMMIT") ?: "local")
-    inputs.property("abis", abis)
+    outputs.upToDateWhen { false }
     outputs.dir(rustJniLibs)
     commandLine(
         listOf("cargo", "ndk") + abis.flatMap { listOf("-t", it) } + listOf(
             "--platform", "26", "-o", rustJniLibs.get().asFile.absolutePath,
-            "build", "--release", "-p", "horizon-mobile",
+            "build", "--profile", rustProfile, "-p", "horizon-mobile", "-p", "horizon-mobile-game",
         ),
     )
 }

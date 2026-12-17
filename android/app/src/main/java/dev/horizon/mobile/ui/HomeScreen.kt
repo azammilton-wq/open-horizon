@@ -1,5 +1,6 @@
 package dev.horizon.mobile.ui
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.horizon.mobile.game.GameActivity
 import dev.horizon.mobile.BuildConfig
 import dev.horizon.mobile.R
 import dev.horizon.mobile.core.NativeCore
@@ -123,6 +125,7 @@ fun HomeScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { PhaseCard() }
+            item { StartGame() }
             item { AppSection() }
             item { CoreSection() }
             val current = info
@@ -150,6 +153,27 @@ private fun PhaseCard() {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.phase_body), style = MaterialTheme.typography.bodyMedium)
         }
+    }
+}
+
+@Composable
+private fun StartGame() {
+    val context = LocalContext.current
+    val missing = NativeCore.loadError != null
+    Column(Modifier.fillMaxWidth()) {
+        Button(
+            onClick = { context.startActivity(Intent(context, GameActivity::class.java)) },
+            enabled = !missing,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
+            Text(stringResource(R.string.start_game), style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(if (missing) R.string.start_game_missing else R.string.start_game_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

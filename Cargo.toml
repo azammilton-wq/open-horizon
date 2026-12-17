@@ -60,6 +60,7 @@ members = [
     "crates/horizon-bench",
     # Horizon Mobile's JNI core (docs/android.md).
     "crates/horizon-mobile",
+    "crates/horizon-mobile-game",
     "crates/horizon-perf-format",
     "crates/horizon-perf",
     "crates/horizon-perf-share",

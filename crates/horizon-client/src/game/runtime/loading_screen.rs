@@ -37,7 +37,7 @@ pub(super) fn run_event_loop(mut game: Game<'_>) -> Result<()> {
         return result;
     }
     let mut app = app_hook::app_for(game);
-    let result = EventLoop::new()?.run_app(&mut app);
+    let result = horizon_client::window::event_loop()?.run_app(&mut app);
     game = app.into_game();
     narrator::stop();
     leave_fullscreen_after(&result, &mut game.settings);
@@ -106,9 +106,12 @@ impl Loading {
             _ => true,
         }
     }
+    pub(super) fn suspended(&mut self) {
+        crate::game::loading_window::suspend_surface(self.renderer.as_mut());
+    }
     pub(super) fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
-            return;
+            return crate::game::loading_window::resume_surface(self.window.as_ref(), self.renderer.as_mut());
         }
         // The Window constructor: created fullscreen when options.txt or --fullscreen says so.
         let fullscreen =
@@ -481,6 +484,12 @@ pub(super) enum App {
     Ready(Box<dyn GameApp<'static>>),
 }
 impl ApplicationHandler for App {
+    fn suspended(&mut self, event_loop: &ActiveEventLoop) {
+        match self {
+            App::Loading(loading) => loading.suspended(),
+            App::Ready(game) => game.suspended(event_loop),
+        }
+    }
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         match self {
             App::Loading(loading) => loading.resumed(event_loop),

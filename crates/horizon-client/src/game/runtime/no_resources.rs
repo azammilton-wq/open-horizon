@@ -42,7 +42,7 @@ pub(super) fn show(looked_in: &std::path::Path, settings: &Settings) -> Result<(
         error: None,
     };
 
-    EventLoop::new()?.run_app(&mut app)?;
+    horizon_client::window::event_loop()?.run_app(&mut app)?;
     app.error.map_or(Ok(()), Err)
 }
 
@@ -100,9 +100,13 @@ impl Missing {
 }
 
 impl ApplicationHandler for Missing {
+    fn suspended(&mut self, _: &ActiveEventLoop) {
+        crate::game::loading_window::suspend_surface(self.renderer.as_mut());
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
-            return;
+            return crate::game::loading_window::resume_surface(self.window.as_ref(), self.renderer.as_mut());
         }
         let attributes =
             horizon_client::window::with_icon(Window::default_attributes().with_title("Horizon"))

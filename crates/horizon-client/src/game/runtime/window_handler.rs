@@ -605,9 +605,13 @@ impl Game<'_> {
 }
 
 impl ApplicationHandler for Game<'_> {
+    fn suspended(&mut self, _: &ActiveEventLoop) {
+        crate::game::loading_window::suspend_surface(self.renderer.as_mut());
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
-            return;
+            return crate::game::loading_window::resume_surface(self.window.as_ref(), self.renderer.as_mut());
         }
         debug_keys::warm_debug_cpu();
         // The Window constructor: created fullscreen when options.txt or --fullscreen says so.

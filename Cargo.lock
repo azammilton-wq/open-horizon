@@ -2893,6 +2893,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "horizon-mobile-game"
+version = "0.1.0"
+dependencies = [
+ "horizon-game",
+ "horizon-official",
+ "libc",
+ "log",
+]
+
+[[package]]
 name = "horizon-mod-api"
 version = "0.1.0"
 dependencies = [

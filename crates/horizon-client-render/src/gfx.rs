@@ -6160,6 +6160,21 @@ impl Renderer {
             .unwrap_or_else(std::sync::PoisonError::into_inner) =
             self.surface.take().and_then(|s| Arc::try_unwrap(s).ok());
     }
+    /// Let go of the window surface for good when the system takes the window away (Android
+    /// destroys an app's native window when it goes to the background): unlike
+    /// [`Self::release_surface`] nothing is kept for reuse. [`Self::recreate_surface`] makes a
+    /// new one when the window comes back; until then frames have nowhere to go and are skipped.
+    pub fn drop_surface(&mut self) {
+        self.release_surface();
+        *self
+            .spare_surface
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+    /// Whether frames have a window surface to go to (false after [`Self::drop_surface`]).
+    pub fn has_surface(&self) -> bool {
+        self.surface.is_some() || self.offscreen.is_some()
+    }
     /// Reattach a window after surface loss or a failed renderer replacement.
     pub fn recreate_surface(&mut self) -> Result<()> {
         self.queue.wait();

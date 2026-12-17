@@ -1,6 +1,7 @@
 package dev.horizon.mobile.report
 
 import android.content.ClipData
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -39,6 +40,13 @@ object Report {
             out.putNextEntry(ZipEntry("logcat.txt"))
             out.write(logcat())
             out.closeEntry()
+            gamePid(context)?.let { pid ->
+                out.putNextEntry(ZipEntry("logcat-game.txt"))
+                out.write(logcat(pid))
+                out.closeEntry()
+            }
+            addGameFiles(out, File(context.filesDir, "game"), "game/")
+            addGameFiles(out, File(context.filesDir, "home"), "home/")
         }
         return zip
     }
@@ -68,9 +76,42 @@ object Report {
         (info.device + info.graphics).forEach { appendLine("${it.key}: ${it.value}") }
     }
 
-    /** This process's log only (`--pid`); any app may read its own. */
-    private fun logcat(): ByteArray = try {
-        val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "--pid=${Process.myPid()}")
+    private const val MAX_FILE_BYTES = 8L * 1024 * 1024
+
+    /** The pid of the `:game` process, or null when it is not running. */
+    private fun gamePid(context: Context): Int? = runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        am.runningAppProcesses?.firstOrNull { it.processName == context.packageName + ":game" }?.pid
+    }.getOrNull()
+
+    /** Game logs and crash reports from [root] (the game folder or HORIZON_HOME), stored under [prefix]. */
+    private fun addGameFiles(out: ZipOutputStream, root: File, prefix: String) {
+        val picked = ArrayList<Pair<File, String>>()
+        runCatching {
+            File(root, "logs/latest.log").takeIf { it.isFile }?.let { picked += it to "logs/latest.log" }
+            newest(File(root, "logs"), 3) { it.name.endsWith(".log.gz") }
+                .forEach { picked += it to "logs/${it.name}" }
+            newest(File(root, "crash-reports"), 5) { true }
+                .forEach { picked += it to "crash-reports/${it.name}" }
+        }
+        for ((file, name) in picked) {
+            runCatching {
+                if (file.length() > MAX_FILE_BYTES) return@runCatching
+                val bytes = file.readBytes()
+                out.putNextEntry(ZipEntry(prefix + name))
+                out.write(bytes)
+                out.closeEntry()
+            }
+        }
+    }
+
+    private fun newest(dir: File, count: Int, accept: (File) -> Boolean): List<File> =
+        dir.listFiles()?.filter { it.isFile && accept(it) }?.sortedByDescending { it.lastModified() }?.take(count)
+            ?: emptyList()
+
+    /** The log of the process [pid] only (`--pid`); any app may read its own, and the game runs as this app. */
+    private fun logcat(pid: Int = Process.myPid()): ByteArray = try {
+        val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "--pid=$pid")
             .redirectErrorStream(true)
             .start()
         val bytes = process.inputStream.use { it.readBytes() }

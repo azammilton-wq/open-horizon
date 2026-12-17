@@ -511,3 +511,27 @@ pub(super) fn start_game<'a>(
     }
     Ok(Some(game))
 }
+
+/// The app went to the background: Android destroys its native window, so the renderer lets go of
+/// the surface it drew to. Desktop systems never suspend a window this way.
+pub(super) fn suspend_surface(renderer: Option<&mut Renderer>) {
+    if let Some(renderer) = renderer {
+        log::info!("Horizon: the window went away (app in the background); frames pause");
+        renderer.drop_surface();
+    }
+}
+
+/// The app came back (`resumed` on a window that already exists): a new surface on the same
+/// window, and a frame so the screen is not left blank.
+pub(super) fn resume_surface(window: Option<&Arc<Window>>, renderer: Option<&mut Renderer>) {
+    let (Some(window), Some(renderer)) = (window, renderer) else {
+        return;
+    };
+    if !renderer.has_surface() {
+        log::info!("Horizon: the window is back; frames resume");
+        if let Err(error) = renderer.recreate_surface() {
+            log::warn!("Horizon: the window came back but its surface did not: {error}");
+        }
+    }
+    window.request_redraw();
+}

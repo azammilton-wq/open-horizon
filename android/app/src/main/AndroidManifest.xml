@@ -19,6 +19,23 @@
             </intent-filter>
         </activity>
 
+        <!-- The game: Android's native activity running libhorizon_mobile_game.so, in a process of its own so the
+             launcher survives when the game ends or crashes. -->
+        <activity
+            android:name=".game.GameActivity"
+            android:exported="false"
+            android:process=":game"
+            android:label="@string/game_name"
+            android:theme="@style/Theme.HorizonMobile.Game"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:screenOrientation="sensorLandscape"
+            android:launchMode="singleTask"
+            android:resizeableActivity="false">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="horizon_mobile_game" />
+        </activity>
+
         <!-- Hands report zips to the share sheet without storage permissions. -->
         <provider
             android:name="androidx.core.content.FileProvider"

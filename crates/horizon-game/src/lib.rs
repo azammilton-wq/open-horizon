@@ -31,6 +31,17 @@ pub fn set_icon_png(png: &'static [u8]) {
     horizon_client::window::set_icon_png(png);
 }
 
+/// The Android app handle (`android-activity`), as the native activity gives it to `android_main`.
+#[cfg(target_os = "android")]
+pub use horizon_client::window::AndroidApp;
+
+/// Gives the game the Android app handle its windows open on. Call it on the `android_main`
+/// thread before [`main`]; the event loop runs on that thread.
+#[cfg(target_os = "android")]
+pub fn set_android_app(app: AndroidApp) {
+    horizon_client::window::set_android_app(app);
+}
+
 /// Gives the page where a player gets the newest launcher, named when the game refuses a folder
 /// the launcher never registered. Call it before [`main`]; without it the refusal names no site.
 /// The address is the product's, so the executable gives it, not the platform.
