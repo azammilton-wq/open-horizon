@@ -54,6 +54,9 @@ android {
     }
 
     sourceSets["main"].jniLibs.srcDir(rustJniLibs)
+    // The game library is hundreds of MB of code: store it compressed in the APK (about a third of the size to
+    // download) and let the installer extract it, instead of the default uncompressed, page-aligned copy.
+    packaging { jniLibs { useLegacyPackaging = true } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

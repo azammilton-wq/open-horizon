@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 env:
-  HORIZON_MOBILE_PHASE: "01"
+  HORIZON_MOBILE_PHASE: "02"
   HORIZON_MOBILE_VERSION_CODE: ${{ github.run_number }}
   HORIZON_MOBILE_BUILD: ${{ github.run_number }}
   NDK_VERSION: 27.2.12479018
@@ -134,7 +134,7 @@ jobs:
           set -euo pipefail
           tag="mobile-p${HORIZON_MOBILE_PHASE}-build${HORIZON_MOBILE_BUILD}"
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          Horizon Mobile Phase ${HORIZON_MOBILE_PHASE} test build ${HORIZON_MOBILE_BUILD}: an installable app that loads the Rust core and shares a device report.
+          Horizon Mobile Phase ${HORIZON_MOBILE_PHASE} test build ${HORIZON_MOBILE_BUILD}: the app starts the game, which shows its first screen (no game files yet), and shares a device report with the game's logs.
 
           Test checklist:
           1. Install the APK on each device.
