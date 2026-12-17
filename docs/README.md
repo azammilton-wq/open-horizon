@@ -87,6 +87,7 @@ To play, use [the launcher](../launcher/README.md); the project site is [playhor
 - [Nix and NixOS](nix.md): the flake's packages: server, engine, prepare, client and launcher, and the `services.horizon-server` NixOS module.
 - [Windows allocators](windows-allocators.md): mimalloc defaults, the optional `windows-segment-heap` Cargo feature for Win32 heap APIs, and how to validate the executable manifest.
 - [Windows ARM64](windows-arm64.md): building and running native Windows ARM64 executables for `aarch64-pc-windows-msvc`, cross-compilation, and release packaging.
+- [Horizon Mobile (Android)](android.md): the Phase 1 Android app, building it locally, the signing key, how test builds reach testers and how to report a problem.
 
 ## Parity
 

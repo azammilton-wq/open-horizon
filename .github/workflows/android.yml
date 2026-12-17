@@ -1,0 +1,141 @@
+name: android
+# Builds Horizon Mobile (android/, crates/horizon-mobile) and, on main with the signing secrets set, publishes
+# a pre-release mobile-pNN-buildN (docs/android.md). Pull requests and unsigned runs only upload the APK as an artifact.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'crates/horizon-mobile/**'
+      - '.github/workflows/android.yml'
+      - 'Cargo.lock'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'crates/horizon-mobile/**'
+      - '.github/workflows/android.yml'
+      - 'Cargo.lock'
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  HORIZON_MOBILE_PHASE: "01"
+  HORIZON_MOBILE_VERSION_CODE: ${{ github.run_number }}
+  HORIZON_MOBILE_BUILD: ${{ github.run_number }}
+  NDK_VERSION: 27.2.12479018
+  # Baked into the Rust core so a report names the exact commit (crates/horizon-mobile).
+  HORIZON_MOBILE_COMMIT: ${{ github.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK parts
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;${NDK_VERSION}" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Prepare signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HORIZON_MOBILE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.HORIZON_MOBILE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HORIZON_MOBILE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.HORIZON_MOBILE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "Pull request: building dev-signed, secrets are not used."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/horizon-mobile.jks"
+            {
+              echo "HORIZON_MOBILE_KEYSTORE=$RUNNER_TEMP/horizon-mobile.jks"
+              echo "HORIZON_MOBILE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "HORIZON_MOBILE_KEY_ALIAS=$KEY_ALIAS"
+              echo "HORIZON_MOBILE_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "::add-mask::$KEYSTORE_PASSWORD"
+            echo "::add-mask::$KEY_PASSWORD"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::HORIZON_MOBILE_KEYSTORE_BASE64 is not set. The APK is signed with the debug key and no release is published. See docs/android.md to add the four signing secrets."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release APK
+        working-directory: android
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK and write its checksum
+        id: apk
+        run: |
+          set -euo pipefail
+          name="horizon-mobile-p${HORIZON_MOBILE_PHASE}-build${HORIZON_MOBILE_BUILD}"
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/${name}.apk"
+          (cd dist && sha256sum "${name}.apk" > "${name}.apk.sha256")
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish pre-release
+        if: steps.signing.outputs.signed == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.apk.outputs.name }}
+        run: |
+          set -euo pipefail
+          tag="mobile-p${HORIZON_MOBILE_PHASE}-build${HORIZON_MOBILE_BUILD}"
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Horizon Mobile Phase ${HORIZON_MOBILE_PHASE} test build ${HORIZON_MOBILE_BUILD}: an installable app that loads the Rust core and shares a device report.
+
+          Test checklist:
+          1. Install the APK on each device.
+          2. Open it.
+          3. Check the screen shows the app version, the Rust core line, and device info.
+          4. Tap Share report and send the zip.
+          NOTES
+          gh release create "$tag" "dist/${NAME}.apk" "dist/${NAME}.apk.sha256" \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Horizon Mobile Phase ${HORIZON_MOBILE_PHASE} build ${HORIZON_MOBILE_BUILD}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --prerelease

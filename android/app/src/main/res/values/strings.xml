@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Horizon Mobile</string>
+    <string name="phase_title">Phase %1$s test build</string>
+    <string name="phase_body">This build checks that the app installs, loads Horizon\'s Rust core and reads your device. The game arrives in Phase 2.</string>
+
+    <string name="section_app">App</string>
+    <string name="section_core">Rust core</string>
+    <string name="section_device">Device</string>
+    <string name="section_graphics">Graphics</string>
+
+    <string name="label_version">Version</string>
+    <string name="label_signing">Signing</string>
+    <string name="signing_release">Release key</string>
+    <string name="signing_dev">Debug key (not for players)</string>
+    <string name="core_loaded">Loaded</string>
+    <string name="core_missing">Not loaded: %1$s</string>
+    <string name="label_model">Model</string>
+    <string name="label_android">Android</string>
+    <string name="label_chip">Chip</string>
+    <string name="label_cpu">CPU cores</string>
+    <string name="label_abi">ABIs</string>
+    <string name="label_ram">RAM</string>
+    <string name="label_storage">Free storage</string>
+    <string name="label_screen">Screen</string>
+    <string name="label_gms">Google services</string>
+    <string name="label_gpu">GPU</string>
+    <string name="label_gpu_vendor">GPU vendor</string>
+    <string name="label_gles">OpenGL ES</string>
+    <string name="label_vulkan">Vulkan</string>
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
+    <string name="value_unknown">Unknown</string>
+    <string name="value_none">Not supported</string>
+    <string name="value_android">%1$s (API %2$d)</string>
+    <string name="value_gb">%1$.1f GB</string>
+    <string name="value_screen">%1$d × %2$d, %3$d Hz</string>
+
+    <string name="share_report">Share report</string>
+    <string name="share_report_busy">Preparing report…</string>
+    <string name="share_report_title">Send Horizon Mobile report</string>
+    <string name="share_report_failed">Could not make the report: %1$s</string>
+    <string name="share_hint">The report holds this app\'s log and the details above, nothing else. Send the zip to the Horizon Mobile team.</string>
+</resources>

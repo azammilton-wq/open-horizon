@@ -2886,6 +2886,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "horizon-mobile"
+version = "0.1.0"
+dependencies = [
+ "jni 0.21.1",
+]
+
+[[package]]
 name = "horizon-mod-api"
 version = "0.1.0"
 dependencies = [
