@@ -37,7 +37,7 @@ gradle :app:assembleRelease
 
 The Gradle build runs `cargo ndk -t arm64-v8a build --release -p horizon-mobile` from the repository root, so you do not build the Rust library by hand. The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
-To check the app on an x86_64 emulator, add `-Phorizon.extraAbis=x86_64`. Player builds stay arm64 only.
+To check the app on an x86_64 emulator, add `-Phorizon.extraAbis=x86_64`, or `-Phorizon.abis=x86_64` to skip the arm64 build. Player builds stay arm64 only.
 
 Without signing variables set, the APK is signed with the debug key and its version name ends in `-devsigned`. That is fine for your own devices. It cannot update an APK signed with the release key.
 

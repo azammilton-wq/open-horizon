@@ -13,8 +13,10 @@ val signed = keystore != null && keystore.exists()
 // The repository root holds the Cargo workspace; this project is android/ inside it.
 val repoRoot = rootProject.projectDir.parentFile
 val rustJniLibs = layout.buildDirectory.dir("rustJniLibs")
-// Players get arm64 only. `-Phorizon.extraAbis=x86_64` adds ABIs for local emulator checks (docs/android.md).
-val abis = listOf("arm64-v8a") +
+// Players get arm64 only. `-Phorizon.extraAbis=x86_64` adds ABIs for local emulator checks, and
+// `-Phorizon.abis=x86_64` replaces the list, to skip the arm64 game build (docs/android.md).
+val abis = (findProperty("horizon.abis") as String?)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+    ?: listOf("arm64-v8a") +
     (findProperty("horizon.extraAbis") as String?).orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
 android {
